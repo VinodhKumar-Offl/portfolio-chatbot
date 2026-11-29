@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#211d38"/>
+  <circle cx="804" cy="98" r="260" fill="#493da5" opacity=".45"/>
+  <circle cx="810" cy="100" r="165" fill="none" stroke="#c9b9ff" stroke-opacity=".35"/>
+  <path d="M64 390H896" stroke="#bdb0e2" stroke-opacity=".35"/>
+  <text x="66" y="84" fill="#c5b5ff" font-family="Arial,sans-serif" font-size="20" letter-spacing="3">GUEST LECTURE / C PROGRAMMING</text>
+  <text x="66" y="220" fill="#f6f3ed" font-family="Georgia,serif" font-size="78">Learn the idea.</text>
+  <text x="66" y="315" fill="#c5b5ff" font-family="Georgia,serif" font-size="78">Build the logic.</text>
+  <text x="66" y="445" fill="#c9c2d6" font-family="Arial,sans-serif" font-size="22">DR. N.G.P INSTITUTE OF TECHNOLOGY</text>
+  <circle cx="854" cy="448" r="40" fill="#c5b5ff"/>
+  <path d="M844 429v38l31-19z" fill="#211d38"/>
+</svg>

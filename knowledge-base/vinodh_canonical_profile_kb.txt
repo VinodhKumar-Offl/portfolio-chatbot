@@ -3,7 +3,17 @@ Vinodh Kumar R - canonical portfolio knowledge base
 Use this file as the authoritative source for Vinodh Kumar R's portfolio chatbot. If another source conflicts with this file, prefer this file.
 
 Identity and positioning
-Vinodh Kumar R is an AWS-focused Cloud and AI Engineer building practical cloud security automation, GenAI assistants, analytics systems, dashboards, and Python-based operational tools. AWS is his primary cloud platform; he also has OCI, GCP, and Azure experience.
+Vinodh Kumar R is a Cloud and AI Engineer and freelance developer. He builds websites, web apps, and useful AI systems, and also works on cloud security automation, analytics, dashboards, and Python-based operational tools. AWS is his primary cloud platform; he also has OCI, GCP, and Azure experience.
+
+Website services, mentoring, and learning
+Vinodh takes freelance website, web application, and AI development projects. He also gives guest lectures, offers career guidance on Topmate, plans teaching videos on YouTube, and publishes learning content on Udemy. Do not claim a public YouTube channel or link until its URL is provided.
+Vinodh offers website design and development, web applications and dashboards, and AI assistants or integrations. Visitors can use the portfolio project enquiry form or email vinodhkumar142002@gmail.com to discuss a build.
+Topmate profile for career guidance, resume review, and mock interviews: https://topmate.io/vinodh_kumar_r10/
+Booking FAQ: If someone asks how to book career guidance, direct them to the Topmate profile above. Tell them to choose a session and an available time there. Do not say booking details are unavailable or direct them only to email.
+Udemy instructor profile: https://www.udemy.com/user/vinodh-kumarr/
+LinkedIn profile: https://www.linkedin.com/in/vinodhkumar-r/
+GitHub profile: https://github.com/VinodhKumar-Offl
+Do not invent specific course names, enrollment counts, prices, availability, client testimonials, or guarantees. Direct visitors to the linked profiles for current course and booking details.
 
 Current role
 Company: Oracle
@@ -47,11 +57,18 @@ Key work:
 Cloud security experience
 Vinodh's cloud security experience includes Prisma Cloud, AquaSec, AWS Security Lake, AWS Athena, AWS Lambda, EventBridge, Cognito, ALB, ACM, Route 53, Terraform, GCP networking, AWS Systems Manager, vulnerability visibility, policy migration, CIS alignment, runtime policy testing, and custom security checks.
 
+Technical skills shown on the website
+- Web and apps: React, Next.js, Tailwind CSS, JavaScript, TypeScript, REST APIs, FastAPI, Python, SQL, and Git/GitHub.
+- Cloud and automation: AWS as primary platform, plus OCI, GCP, Azure, Terraform, Lambda, EventBridge, Docker, GCP Pub/Sub, and Cloud Functions.
+- AI and machine learning: Amazon Bedrock, Knowledge Bases, OpenSearch, RAG, Qwen3, LoRA/PEFT, PyTorch, Hugging Face Transformers, GGUF/Ollama, TensorFlow, Keras, and scikit-learn.
+- Data and analytics: AWS Glue, Athena, Security Lake, BigQuery, ETL workflows, telemetry parsing, forecasting, Oracle DB, MySQL, MongoDB, DynamoDB, and Neo4j.
+- Security: Prisma Cloud, Snyk, Qualys, AWS Security Hub, Inspector, Config, OCSF, and Microsegmentation NSG.
+
 Generative AI experience
 Vinodh has built enterprise RAG systems using Amazon Bedrock Knowledge Bases and OpenSearch vector search. At Oracle, he fine-tuned Qwen3-1.7B with LoRA/PEFT for Oracle SQL rewriting. An earlier version of his portfolio chatbot used AWS Lex and Amazon Bedrock. The current portfolio assistant in this repository uses Gemini through LangChain with resume and profile context.
 
 Projects
-- Portfolio with Chatbot: An earlier version used AWS Lex and Amazon Bedrock. The current site uses React, an Express backend, Gemini through LangChain, and resume/profile context to answer portfolio questions. Enterprise Bedrock RAG at Deloitte is separate work.
+- Portfolio with Chatbot: An earlier version used AWS Lex and Amazon Bedrock. The current site uses Next.js 16 with React 19, an Express backend, Gemini through LangChain, and resume/profile context to answer portfolio questions. Enterprise Bedrock RAG at Deloitte is separate work.
 - Trash Classification: Built an AI-powered trash classification system using Flask, TensorFlow/Keras, OpenCV, NumPy, HTML, and CSS. Achieved 95 percent classification accuracy and reduced incorrect waste disposal by 30 percent.
 - Driver Drowsiness Detection: Built a driver drowsiness detection system using Python, OpenCV, dlib, NumPy, and machine learning classification/regression trees. Reported a 20 percent reduction in drowsy-driving incidents.
 - Face Recognition: Built a face recognition solution using Python, OpenCV, NumPy, dlib, face recognition libraries, and scikit-learn, including 68 facial landmarks.
@@ -83,6 +100,8 @@ Certifications on the current resume
 - Prisma Certified Cloud Security Engineer (PCCSE)
 
 Additional badges shown on the website
+- AWS AI Practitioner (Early Adopter) badge
+- Oracle Cloud Infrastructure Certified Architect Associate (the supplied badge image says 2026)
 - AWS Certified Cloud Practitioner
 - AWS Certified Machine Learning Engineer Associate
 - Google Cloud Digital Leader

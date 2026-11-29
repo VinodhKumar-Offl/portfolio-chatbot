@@ -1,118 +1,88 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import Navbar from "./components/Navbar";
-import Footer from "./components/Footer";
-import WelcomeIntro from "./components/WelcomeIntro";
+'use client';
 
-import Home from "./pages/Home";
+import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
+import useMotionPreference from './components/useMotionPreference';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import PortraitStory from './components/PortraitStory';
+import Services from './sections/Services';
+import SelectedWork from './sections/SelectedWork';
+import Mentoring from './sections/Mentoring';
+import Learning from './sections/Learning';
+import ProfileArchive from './sections/ProfileArchive';
+import Experience from './sections/Experience';
+import Contact from './sections/Contact';
 
-const About = lazy(() => import("./pages/About"));
-const Skills = lazy(() => import("./pages/Skills"));
-const Experience = lazy(() => import("./pages/Experience"));
-const Projects = lazy(() => import("./pages/Projects"));
-const Instructor = lazy(() => import("./pages/Instructor"));
-const Education = lazy(() => import("./pages/Education"));
-const Certifications = lazy(() => import("./pages/Certifications"));
-const Awards = lazy(() => import("./pages/Awards"));
-const Contact = lazy(() => import("./pages/Contact"));
-const Chatbot = lazy(() => import("./components/Chatbot"));
-
-const SectionLoader = () => (
-  <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-    <div className="h-36 animate-pulse rounded-[2rem] border border-white/10 bg-white/[0.04]" />
-  </div>
-);
-
-const LazySection = ({ id, children, minHeight = "min-h-[280px]" }) => {
-  const sectionRef = useRef(null);
-  const [shouldRender, setShouldRender] = useState(id === "home");
+const Chatbot = dynamic(() => import('./components/Chatbot'), { ssr: false });
+export default function Portfolio() {
+  const [theme, setTheme] = useState('light');
+  const [service,setService] = useState('Website design & development');
+  const [ready, setReady] = useState(false);
+  const reduceMotion = useMotionPreference();
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
   useEffect(() => {
-    if (shouldRender) return undefined;
-
-    const element = sectionRef.current;
-    if (!element) return undefined;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShouldRender(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "900px 0px" }
-    );
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [id, shouldRender]);
-
-  return (
-    <section
-      ref={sectionRef}
-      id={id}
-      className={`scroll-mt-24 ${shouldRender ? "" : minHeight}`}
-    >
-      {shouldRender ? (
-        <Suspense fallback={<SectionLoader />}>{children}</Suspense>
-      ) : null}
-    </section>
-  );
-};
-
-const DeferredChatbot = () => {
-  const [showAssistant, setShowAssistant] = useState(false);
-
+    try {
+      const saved = localStorage.getItem('portfolio-studio-theme');
+      if (saved === 'light' || saved === 'dark') setTheme(saved);
+    } catch { /* Storage may be unavailable in private browsing. */ }
+    setReady(true);
+  }, []);
   useEffect(() => {
-    const idleCallback = window.requestIdleCallback || ((callback) => setTimeout(callback, 1600));
-    const cancelIdleCallback = window.cancelIdleCallback || clearTimeout;
-    const handle = idleCallback(() => setShowAssistant(true), { timeout: 2500 });
-
-    return () => cancelIdleCallback(handle);
+    if (!ready) return;
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('portfolio-studio-theme', theme); } catch { /* Optional preference. */ }
+  }, [theme, ready]);
+  useEffect(() => {
+    const seen = new WeakSet();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.dataset.revealed = 'true';
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: .08, rootMargin: '0px 0px -7% 0px' });
+    const track = () => {
+      document.querySelectorAll('[data-reveal]').forEach(element => {
+        if (seen.has(element)) return;
+        seen.add(element);
+        if (element.getBoundingClientRect().top < innerHeight * .9) element.dataset.revealed = 'true';
+        else observer.observe(element);
+      });
+    };
+    track();
+    document.documentElement.dataset.motionReady = 'true';
+    const mutations = new MutationObserver(track);
+    mutations.observe(document.getElementById('main-content'), { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+      delete document.documentElement.dataset.motionReady;
+    };
   }, []);
 
-  if (!showAssistant) return null;
-
   return (
-    <Suspense fallback={null}>
-      <Chatbot />
-    </Suspense>
-  );
-};
-
-function App() {
-  const [theme, setTheme] = useState(() => {
-    const savedTheme = window.localStorage.getItem("portfolio-theme");
-    if (savedTheme === "light" || savedTheme === "dark") return savedTheme;
-    return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
-  });
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem("portfolio-theme", theme);
-  }, [theme]);
-
-  return (
-    <div className={`cloud-shell theme-${theme} min-h-screen bg-slate-950 text-white font-sans scroll-smooth relative overflow-hidden`}>
-      <Navbar theme={theme} onToggleTheme={() => setTheme((current) => current === "dark" ? "light" : "dark")} />
-
-      <div className="relative z-10 pt-20">
-        <section id="home" className="scroll-mt-24"><Home /></section>
-        <LazySection id="about"><About /></LazySection>
-        <LazySection id="skills"><Skills /></LazySection>
-        <LazySection id="experience"><Experience /></LazySection>
-        <LazySection id="projects"><Projects /></LazySection>
-        <LazySection id="instructor" minHeight="min-h-[360px]"><Instructor /></LazySection>
-        <LazySection id="education"><Education /></LazySection>
-        <LazySection id="certifications"><Certifications /></LazySection>
-        <LazySection id="awards"><Awards /></LazySection>
-        <LazySection id="contact"><Contact /></LazySection>
+    <MotionConfig reducedMotion={reduceMotion?'always':'never'} transition={{ duration: reduceMotion ? 0 : .6, ease: [.22, 1, .36, 1] }}>
+      <div className={`studio-portfolio theme-${theme}`}>
+        <a href="#main-content" className="skip-link">Skip to content</a>
+        <motion.div className="reading-progress" style={{ scaleX: reduceMotion ? scrollYProgress : progress }} aria-hidden="true" />
+        <Navbar theme={theme} onToggleTheme={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} />
+        <main id="main-content" tabIndex={-1}>
+          <div id="home"><PortraitStory/></div>
+          <Services onInquiry={setService}/>
+          <SelectedWork/>
+          <Mentoring/>
+          <Learning/>
+          <div id="experience" className="studio-experience"><Experience/></div>
+          <ProfileArchive/>
+          <div id="contact"><Contact service={service} onServiceChange={setService}/></div>
+        </main>
+        <Footer />
+        <Chatbot />
       </div>
-
-      <Footer />
-      <DeferredChatbot />
-      <WelcomeIntro />
-    </div>
+    </MotionConfig>
   );
 }
-
-export default App;

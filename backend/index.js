@@ -6,6 +6,7 @@ import cors from "cors";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import fs from "fs";
+import { getKnownAnswer } from '../frontend/src/data/knownAnswers.js';
 
 dotenv.config();
 
@@ -34,20 +35,23 @@ async function loadPortfolioData() {
   try {
     console.log("Loading portfolio data into context...");
 
-    const resumePath = path.join(__dirname, "..", "frontend", "public", "VinodhKumar_Resume.pdf");
-    const pdfLoader = new PDFLoader(resumePath);
-    const pdfDocs = await pdfLoader.load();
-    const resumeText = pdfDocs.map(doc => doc.pageContent).join("\n\n");
-
     const kbPath = path.join(__dirname, "..", "knowledge-base", "vinodh_canonical_profile_kb.txt");
     const kbText = fs.readFileSync(kbPath, "utf8");
+    let resumeText = '';
+    try {
+      const resumePath = path.join(__dirname, "..", "frontend", "public", "VinodhKumar_Resume.pdf");
+      const pdfDocs = await new PDFLoader(resumePath).load();
+      resumeText = pdfDocs.map(doc => doc.pageContent).join("\n\n");
+    } catch (resumeError) {
+      console.warn('Resume could not be loaded; continuing with the canonical profile.', resumeError);
+    }
 
     portfolioContext = `
-RESUME CONTENT:
-${resumeText}
-
 CANONICAL PROFILE KNOWLEDGE BASE:
 ${kbText}
+
+SUPPLEMENTARY RESUME CONTENT (use the knowledge base if they differ):
+${resumeText}
 `;
     console.log("Portfolio data loaded successfully. Ready for queries.");
   } catch (error) {
@@ -68,9 +72,13 @@ app.get('/health', (req, res) => {
 });
 
 app.post("/api/chatbot", async (req, res) => {
-  console.log("Chatbot request received:", req.body);
-  const { question } = req.body;
+  const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
   if (!question) return res.status(400).json({ error: "Question is required" });
+
+  const knownAnswer = getKnownAnswer(question);
+  if (knownAnswer) {
+    return res.json({ reply: knownAnswer });
+  }
 
   if (!portfolioContext) {
     console.log("Context not yet loaded");
@@ -78,13 +86,19 @@ app.post("/api/chatbot", async (req, res) => {
   }
 
   try {
+    const currentDateInIndia = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric',
+    }).format(new Date());
     const systemPrompt = `You are a professional AI assistant for Vinodh Kumar R's portfolio.
-Use the following context to answer the user's question accurately.
-If the answer is not in the context, politely say you don't know and suggest contacting Vinodh.
-Be concise, professional, and emphasize his Cloud and AI engineering expertise.
+Today's date in India is ${currentDateInIndia}. Use it for time-sensitive answers about experience.
+Answer the visitor's actual question using the canonical knowledge base first. The resume is supplementary; if it differs, prefer the knowledge base.
+Vinodh's public work includes freelance websites, web apps, and AI projects; guest lectures; Topmate career guidance; Udemy learning content; and professional cloud, security, data, and AI engineering. Do not narrow his work to only cloud and AI engineering.
+If a fact is absent, say that specific detail is not available. Do not claim that a known service or booking link is unavailable. Do not invent pricing, clients, course titles, dates, or verification links.
+For project enquiries, give vinodhkumar142002@gmail.com. For career guidance, give https://topmate.io/vinodh_kumar_r10/. For Udemy, give https://www.udemy.com/user/vinodh-kumarr/. No YouTube channel URL has been provided. Present links as plain URLs.
+Be concise, professional, and specific. Answer in 1-4 short sentences unless the visitor requests more detail.
 For general cloud platform questions, present AWS as his primary cloud focus and use specific AWS work from the context. Keep Oracle-specific work accurately identified as OCI.
 For portfolio chatbot questions, distinguish its earlier AWS Lex and Amazon Bedrock version from the current Gemini and LangChain version.
-Format multi-part answers as a short introduction followed by 2-4 Markdown bullet points. Give each bullet a brief bold heading and one clear sentence. Use blank lines around the list. Avoid generic closing invitations unless the user asks how to get in touch.
+For multi-part answers, use a short introduction and 2-4 Markdown bullets. Avoid generic closing invitations unless the visitor asks how to get in touch.
 
 CONTEXT:
 ${portfolioContext}`;
@@ -95,8 +109,13 @@ ${portfolioContext}`;
     ]);
 
     console.log("Gemini response generated successfully");
+    const reply = typeof response.content === 'string'
+      ? response.content
+      : Array.isArray(response.content)
+        ? response.content.map(part => typeof part === 'string' ? part : part?.text || '').filter(Boolean).join('\n')
+        : '';
     res.json({
-      reply: response.content,
+      reply: reply || "I couldn't find a reliable answer to that in Vinodh's portfolio. Please ask about a specific part of his work.",
     });
   } catch (err) {
     console.error("Chatbot error:", err);

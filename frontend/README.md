@@ -1,31 +1,25 @@
-# Portfolio Frontend
+# Portfolio frontend
 
-React frontend for Vinodh Kumar's portfolio. The site positions Vinodh as a Cloud Security and Generative AI Engineer, currently serving as an Associate Advanced Services Engineer at Oracle with Deloitte Cyber - Enterprise Security experience as the previous chapter.
+Next.js App Router, React, Tailwind CSS, and Framer Motion.
 
-## Experience Story
+- `npm install` — install dependencies (Node >=20.9).
+- `npm run dev` — development server at http://localhost:3000.
+- `npm run build` — production build in `.next`.
+- `npm start` — serve the production build.
+- `npx playwright install chromium` then `npm test` — desktop/mobile browser checks.
 
-- Current: Oracle, Associate Advanced Services Engineer, May 2026 - Present, Bengaluru.
-- Previous: Deloitte, Analyst in Cyber - Enterprise Security, Oct 2024 - Apr 2026.
-- Focus areas: OCI network validation, Microsegmentation NSG rule checks, Python automation, telemetry analytics, vulnerability assessment, AWS Security Lake, Prisma Cloud, Amazon Bedrock, RAG pipelines, Guardrails, GCP, Azure, and React.
+Start the Express backend in `../backend` on port 5001 for local chatbot replies. Configure `CHATBOT_API_URL` in `.env.local` to override the proxy destination; rebuild after changing it in production. Keep `GOOGLE_API_KEY` in the backend only.
 
-## Main Sections
+Routes and SEO metadata live in `src/app`. Portfolio content lives in `src/sections`, shared controls in `src/components`, and media in `public/media`. `src/siteLinks.js` holds the Topmate, Udemy, contact, and social destinations.
 
-- Animated hero with profile image, resume link, and Oracle-first positioning.
-- About section aligned to cloud security, Generative AI, Python automation, and operational analytics.
-- Experience cards with expandable details for Oracle, Deloitte, and internships.
-- Skills, resume-aligned projects, education, certifications, awards, contact form, and chatbot.
+`PortraitStory.jsx` coordinates the portrait's scroll-driven growth and transition into the introduction. Services assembles a browser preview with `BuildPreview.jsx`; selected work stacks and reveals previews; mentoring layers session cards; learning opens a cover and reveals its three steps. Experience and education draw timelines. Skills, guest lectures, certifications, and awards are visible chapters with animated cards, teaching media, a featured credential, and award photos. Contact unfolds the enquiry form with a drawn connecting line. `useMotionPreference.js` provides a static reading flow when reduced motion is enabled. The YouTube channel is described as planned until its URL is supplied.
 
-## Run Locally
+The original ivory/violet and midnight/lavender palettes live in `src/studio.css`; `src/domain.css` supports the career and expandable profile sections. `src/index.css` contains base styles and chatbot styling. Inter is served locally with its license in `public/fonts`, paired with Georgia for accent headings. The footer uses a compact identity and an explicitly labeled email link.
 
-```bash
-npm install
-npm start
-```
+The enquiry form includes the chosen service in its existing Google Apps Script submission. Browser tests mock that endpoint and the chatbot API, so they do not send real enquiries or consume AI requests.
 
-The app runs at `http://localhost:3000`.
+The Services accordion keeps its reveal state in a DOM data attribute so React updates cannot hide a selected row. Skills uses filterable cards with expandable tool lists. The floating AI assistant has a robot icon and a visible "Chat with my AI" label.
 
-## Build
+The portrait cutout was generated from the supplied photograph; its method and prompt are recorded in `public/media/vinodh-cutout-source.txt`.
 
-```bash
-npm run build
-```
+See the repository README for deployment settings. This is a Next.js application, not a Create React App static build.

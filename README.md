@@ -4,20 +4,20 @@ A personal portfolio for Vinodh Kumar R, an AWS-focused Cloud and AI Engineer cu
 
 ## Highlights
 
-- Animated React portfolio with Framer Motion page reveals, hover states, timeline motion, and an enhanced profile hero.
+- Next.js App Router portfolio with Framer Motion page reveals, hover states, timeline motion, and an enhanced profile hero.
 - Resume download served from `frontend/public/VinodhKumar_Resume.pdf`.
 - Project showcase for the AI portfolio chatbot, trash classification, drowsiness detection, and face recognition.
 - Instructor and mentorship section covering guest lectures, Zoho preparation, alumni guidance, hackathon jury work, tutoring, and Udemy learning direction.
-- Certifications and badge carousel covering AWS, Google Cloud, Azure, Prisma Cloud, Snyk, IBM, and HackerRank credentials.
+- Certifications and interactive badge gallery covering AWS, Google Cloud, Azure, Prisma Cloud, Snyk, IBM, and HackerRank credentials.
 - Contact form with validation and Google Apps Script submission.
 - Express backend endpoint that connects the chatbot UI to Gemini through LangChain using resume and profile context.
 
 ## Tech Stack
 
-**Frontend:** React, Tailwind CSS, Framer Motion, React Icons  
-**Backend:** Node.js, Express, LangChain, Gemini  
-**Cloud & Security:** AWS, GCP, Azure, OCI, Prisma Cloud, Snyk, Qualys, Security Lake, OCSF  
-**AI & Data:** Qwen3, LoRA/PEFT, GGUF, Amazon Bedrock, OpenSearch, RAG, AWS Glue, Athena, TensorFlow, Keras  
+**Frontend:** Next.js 16, React 19, Tailwind CSS, Framer Motion, React Icons
+**Backend:** Node.js, Express, LangChain, Gemini
+**Cloud & Security:** AWS, GCP, Azure, OCI, Prisma Cloud, Snyk, Qualys, Security Lake, OCSF
+**AI & Data:** Qwen3, LoRA/PEFT, GGUF, Amazon Bedrock, OpenSearch, RAG, AWS Glue, Athena, TensorFlow, Keras
 **Tools:** Terraform, Lambda, EventBridge, Git, GitHub, Jira, Postman, Figma
 
 ## Project Structure
@@ -26,8 +26,11 @@ A personal portfolio for Vinodh Kumar R, an AWS-focused Cloud and AI Engineer cu
 portfolio-chatbot/
 ├── backend/              # Express API for chatbot requests
 ├── frontend/             # React portfolio application
-│   ├── public/           # Static files, resume, icons, manifest
-│   └── src/              # Pages, components, styles, assets
+│   ├── public/           # Media, resume, icons
+│   └── src/
+│       ├── app/          # Next.js layout, metadata, home route
+│       ├── sections/     # Portfolio sections
+│       └── components/   # Navigation, chatbot, shared UI
 └── README.md
 ```
 
@@ -38,7 +41,7 @@ Install and run the frontend:
 ```bash
 cd frontend
 npm install
-npm start
+npm run dev
 ```
 
 Run the chatbot backend in a second terminal:
@@ -67,7 +70,9 @@ The backend loads the current resume and canonical profile knowledge base, then 
 
 Create a Render Node web service from the repository root (leave Root Directory blank). Set Build Command to `cd backend && npm ci --legacy-peer-deps` and Start Command to `cd backend && npm start`. The backend lockfile requires `--legacy-peer-deps` with npm 11 because of a LangChain peer dependency conflict. Add `GOOGLE_API_KEY` as a secret environment variable and set `GEMINI_MODEL` to the Gemini model available to that key. Render supplies `PORT` automatically. The service health endpoint is `/health`.
 
-The frontend reads `REACT_APP_CHATBOT_API_URL` from `frontend/.env.production` when Netlify builds it and from `frontend/.env.development` during local development. Production uses `https://portfolio-chatbot-updated.onrender.com/api/chatbot`; local development uses `http://localhost:5001/api/chatbot`. If a Netlify environment variable with the same name is set, keep its value aligned with the production URL before rebuilding.
+The frontend proxies `/api/chatbot` through Next.js. Development defaults to `http://127.0.0.1:5001/api/chatbot`; production defaults to the existing Render endpoint. Set `CHATBOT_API_URL` in `frontend/.env.local` or your hosting environment to override it. This server-only setting is read at build time; rebuild when changing it. The browser never needs the Gemini API key.
+
+Deploy the frontend as a **Next.js app** (Node 20.9 or newer), with base directory `frontend`, build command `npm run build`, and publish directory `.next` on Netlify with its Next.js adapter. Remove any old `/* → /index.html` SPA redirect and `build` publish directory. The Express backend remains a separate Render service. For a generic Node host, run `npm run build` then `npm start`.
 
 ## Build
 
@@ -76,7 +81,23 @@ cd frontend
 npm run build
 ```
 
-The production-ready frontend output is generated in `frontend/build`.
+The production output is generated in `frontend/.next`. Run `npm start` to serve it locally after building. Development uses `npm run dev`.
+
+## Browser checks
+
+```bash
+cd frontend
+npx playwright install chromium
+npm test
+```
+
+Checks cover desktop and mobile layouts, theme persistence, keyboard navigation, resume delivery, contact validation, reduced motion, and chatbot rendering with a mocked response. The mocked test does not validate Gemini availability.
+
+## Motion and accessibility
+
+The hero visualizes an AI core connected to AWS cloud, data pipelines, RAG context, security, and automation. Five perspectives and a system-map toggle explore this conceptual network. Moving packets indicate conceptual data flow, not live traffic. Rendering pauses offscreen or in background tabs; reduced motion removes animated travel, and an SVG network provides a WebGL fallback.
+
+The page uses an approach accordion, employer timeline with complete contributions, filterable project showcase, category-based skills explorer, teaching session gallery, credential wall with accessible image dialogs, education ledger, recognition gallery, and contact form. All original career and project data is retained. Light and dark themes apply throughout. Teaching videos play only when the visitor starts them. Browser checks cover these controls on desktop and mobile in both themes.
 
 ## Portfolio Focus
 

@@ -1,6 +1,5 @@
 import { useEffect, useState, useRef } from "react";
 import {
-  FaCompressAlt,
   FaEnvelope,
   FaExpandAlt,
   FaMinus,
@@ -8,23 +7,28 @@ import {
   FaRedo,
   FaTimes,
 } from "react-icons/fa";
-import profile from "../assets/profile.jpeg";
+import { getKnownAnswer, CONTACT_EMAIL } from '../data/knownAnswers';
+function AssistantMark({className=''}) { return <svg className={className} viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="5" y="7" width="35" height="27" rx="9" stroke="currentColor" strokeWidth="2"/><path d="M14 34v7l9-7M29 15l1.8 4.2L35 21l-4.2 1.8L29 27l-1.8-4.2L23 21l4.2-1.8L29 15Z" fill="currentColor"/></svg>; }
+function ChatAvatar({small=false}) { return <span className={`chat-avatar${small ? ' chat-avatar-small' : ''}`} aria-hidden="true"><img src="/media/profile.jpeg" alt=""/><span className="chat-avatar-spark"><AssistantMark/></span></span>; }
 
 const starterPrompts = [
-  "What has Vinodh built on AWS?",
-  "What is Vinodh building at Oracle?",
-  "How has Vinodh used AI and LLMs?",
-  "What is his cloud security experience?",
+  "Can Vinodh build a website or web app for me?",
+  "What AI projects does Vinodh take on?",
+  "What has Vinodh built at Oracle and Deloitte?",
+  "How can I book career guidance?",
 ];
 
-const chatbotApiUrl = process.env.REACT_APP_CHATBOT_API_URL || "http://localhost:5001/api/chatbot";
+const chatbotApiUrl = "/api/chatbot";
 
 const renderInline = (text) =>
-  text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-    part.startsWith("**") && part.endsWith("**")
-      ? <strong key={index} className="font-semibold text-cyan-100">{part.slice(2, -2)}</strong>
-      : part
-  );
+  text.split(/(\*\*[^*]+\*\*|https?:\/\/[^\s<>]+)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) return <strong key={index} className="chat-strong">{part.slice(2, -2)}</strong>;
+    if (/^https?:\/\//.test(part)) {
+      const url = part.replace(/[.,!?;)]+$/, '');
+      return <span key={index}><a className="chat-answer-link" href={url} target="_blank" rel="noopener noreferrer">{url}</a>{part.slice(url.length)}</span>;
+    }
+    return part;
+  });
 
 const ChatMessageText = ({ text }) => {
   const lines = String(text)
@@ -53,18 +57,18 @@ const ChatMessageText = ({ text }) => {
   });
 
   return (
-    <div className="min-w-0 space-y-3 break-words text-sm leading-relaxed sm:text-[15px]">
+    <div className="chat-message-text">
       {blocks.map((block, index) => {
         if (block.type === "ul" || block.type === "ol") {
           const List = block.type;
           return (
-            <List key={index} className={`space-y-2 pl-5 ${block.type === "ul" ? "list-disc" : "list-decimal"}`}>
-              {block.items.map((item, itemIndex) => <li key={itemIndex} className="pl-1">{renderInline(item)}</li>)}
+            <List key={index}>
+              {block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}
             </List>
           );
         }
         if (block.type === "heading") {
-          return <h3 key={index} className="font-bold text-white">{renderInline(block.content)}</h3>;
+          return <h3 key={index}>{renderInline(block.content)}</h3>;
         }
         return <p key={index}>{renderInline(block.content)}</p>;
       })}
@@ -93,29 +97,17 @@ const Chatbot = () => {
   const [showInput, setShowInput] = useState(false);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [windowState, setWindowState] = useState("default");
-  const [showInitialNotification, setShowInitialNotification] = useState(false);
   const [showMinimizeNotification, setShowMinimizeNotification] = useState(false);
   const [hasNewReply, setHasNewReply] = useState(false);
   const modalRef = useRef(null);
-
-  useEffect(() => {
-    const notificationTimer = setTimeout(() => setShowInitialNotification(true), 2000);
-    const notificationDismissTimer = setTimeout(() => {
-      setShowInitialNotification(false);
-    }, 6500);
-
-    return () => {
-      clearTimeout(notificationTimer);
-      clearTimeout(notificationDismissTimer);
-    };
-  }, []);
+  const conversationRef = useRef(null);
 
   useEffect(() => {
     if (open) {
       setChat([
         {
           from: "bot",
-          text: "Hi, I'm Vinodh's portfolio assistant. Explore his AWS work, Oracle projects, and applied AI experience.",
+          text: "Hi, I’m Vinodh’s portfolio assistant. Ask me about websites, apps, AI projects, guest lectures, or career guidance.",
         },
       ]);
       setShowInput(true);
@@ -150,6 +142,12 @@ const Chatbot = () => {
     }
   }, [windowState, chat]);
 
+  useEffect(() => {
+    if (!open || windowState === "minimized") return;
+    const pane = conversationRef.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
+  }, [chat, loading, open, windowState]);
+
   const openChat = () => {
     setOpen(true);
     setHasNewReply(false);
@@ -175,8 +173,6 @@ const Chatbot = () => {
     if (windowState === "minimized") {
       setWindowState("default");
       setHasNewReply(false);
-    } else if (windowState === "default") {
-      setWindowState("maximized");
     } else {
       setWindowState("minimized");
     }
@@ -189,6 +185,13 @@ const Chatbot = () => {
     setInput("");
     setLoading(true);
     setHasNewReply(false);
+
+    const directAnswer = getKnownAnswer(question);
+    if (directAnswer) {
+      setChat((prev) => [...prev, { from: "bot", text: directAnswer }]);
+      setLoading(false);
+      return;
+    }
 
     try {
       const response = await fetch(chatbotApiUrl, {
@@ -223,7 +226,7 @@ const Chatbot = () => {
     setChat([
       {
         from: "bot",
-        text: "Fresh conversation started. Ask about Vinodh's AWS work, Oracle projects, or AI experience.",
+        text: "Fresh conversation started. Ask about Vinodh's freelance projects, engineering work, guest lectures, or career guidance.",
       },
     ]);
     setInput("");
@@ -240,12 +243,6 @@ const Chatbot = () => {
 
   return (
     <>
-      {showInitialNotification && (
-        <div className="fixed bottom-28 right-4 sm:right-6 rounded-2xl border border-cyan-300/25 bg-slate-950/90 px-4 py-3 text-sm font-semibold text-cyan-100 shadow-[0_18px_60px_rgba(8,145,178,0.28)] backdrop-blur-xl z-60 animate-fade-in-up">
-          Portfolio assistant is ready.
-        </div>
-      )}
-
       {showMinimizeNotification && (
         <div className="fixed bottom-28 right-4 sm:right-6 rounded-2xl border border-cyan-300/25 bg-slate-950/90 px-4 py-3 text-sm font-semibold text-cyan-100 shadow-[0_18px_60px_rgba(8,145,178,0.28)] backdrop-blur-xl z-60 animate-fade-in-up">
           Assistant minimized. Open it to continue.
@@ -260,19 +257,12 @@ const Chatbot = () => {
 
       <button
         onClick={open ? requestCloseChat : openChat}
-        className={`chat-launcher fixed bottom-5 right-4 sm:bottom-6 sm:right-6 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-cyan-200/40 bg-slate-950 z-50 transition-transform duration-300 ease-out hover:-translate-y-1
+        className={`chat-launcher fixed bottom-5 right-4 sm:bottom-6 sm:right-6 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full z-50 transition-transform duration-300 ease-out hover:-translate-y-1 ${open ? 'chat-launcher-hidden' : ''}
           ${hasNewReply ? "animate-bounce ring-2 ring-emerald-100" : ""}
         `}
-        aria-label="Toggle Chatbot"
+        aria-label="Open Vinodh's portfolio assistant"
       >
-        <img
-          src={profile}
-          alt="Vinodh Portfolio Assistant"
-          className="h-full w-full object-cover object-center"
-          loading="lazy"
-          decoding="async"
-        />
-        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-cyan-300/5" />
+        <ChatAvatar small /><span className="chat-launcher-copy"><strong>Ask Vinodh’s assistant</strong><small>Web · AI · Guidance</small></span>
         {hasNewReply && (
           <span className="absolute right-1 top-1 h-3.5 w-3.5 rounded-full border-2 border-slate-950 bg-red-500" />
         )}
@@ -280,44 +270,31 @@ const Chatbot = () => {
 
       {open && (
         <div
-          className={`chat-window fixed flex flex-col overflow-hidden border border-cyan-300/20 bg-slate-950/90 text-white backdrop-blur-2xl transition-all duration-500 ease-in-out z-50 animate-fade-in-slide-up
-            ${windowState === "minimized"
-              ? "bottom-24 right-4 h-[64px] w-[calc(100vw-2rem)] rounded-2xl sm:right-6 sm:w-[340px]"
-              : windowState === "maximized"
-              ? "inset-3 h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] rounded-2xl sm:inset-4 sm:h-[calc(100%-2rem)] sm:w-[calc(100%-2rem)]"
-              : "bottom-24 right-3 h-[min(620px,calc(100vh-7rem))] w-[calc(100vw-1.5rem)] rounded-2xl sm:right-6 sm:w-[420px]"
-            }`}
+          className={`chat-window fixed flex flex-col overflow-hidden z-50 animate-fade-in-slide-up ${windowState === "minimized" ? 'is-minimized' : ''}`}
+          aria-label="Vinodh's portfolio assistant"
         >
-          <div className="chat-header flex items-center justify-between border-b border-white/10 p-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="relative flex h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-cyan-300/30 bg-slate-950 shadow-[0_12px_32px_rgba(34,211,238,0.22)]">
-                <img
-                  src={profile}
-                  alt="Vinodh Portfolio Assistant"
-                  className="h-full w-full object-cover object-center"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-base font-black text-white">Vinodh Portfolio Assistant</p>
-                <p className="truncate text-xs text-cyan-100/80">Cloud / AI / Projects</p>
+          <div className="chat-header">
+            <div className="chat-header-identity">
+              <ChatAvatar />
+              <div>
+                <span className="chat-eyebrow">PORTFOLIO ASSISTANT</span>
+                <p className="chat-header-title">Ask Vinodh</p>
+                <p className="chat-header-subtitle">Web · Apps · AI · Guidance</p>
               </div>
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="chat-header-actions">
               <button
                 onClick={toggleWindowState}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sm text-gray-200 transition-colors hover:border-cyan-300/50 hover:text-white"
-                aria-label="Toggle Size"
+                className="chat-icon-button"
+                aria-label={windowState === "minimized" ? "Restore chat" : "Minimize chat"}
                 disabled={showCloseConfirm}
               >
-                {windowState === "maximized" ? <FaCompressAlt /> : windowState === "minimized" ? <FaExpandAlt /> : <FaMinus />}
+                {windowState === "minimized" ? <FaExpandAlt /> : <FaMinus />}
               </button>
               <button
                 onClick={requestCloseChat}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sm text-gray-200 transition-colors hover:border-red-300/50 hover:text-white"
-                aria-label="Close Chat"
+                className="chat-icon-button"
+                aria-label="Close chat"
                 disabled={showCloseConfirm}
               >
                 <FaTimes />
@@ -326,68 +303,39 @@ const Chatbot = () => {
           </div>
 
           {windowState !== "minimized" && (
-            <div className="border-b border-white/10 p-4">
-              <button
-                onClick={() => window.open("mailto:vinodhkumar142002@gmail.com")}
-                className="mx-auto flex w-full max-w-xs items-center justify-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-5 py-2.5 text-center text-sm font-bold text-emerald-100 shadow-md transition-all duration-200 hover:border-emerald-200/60 hover:bg-emerald-300/15"
-              >
-                <FaEnvelope />
-                Contact Vinodh
-              </button>
-            </div>
-          )}
-
-          {windowState !== "minimized" && (
-            <div className={`custom-scrollbar relative flex-1 space-y-4 p-4 sm:p-5 ${showCloseConfirm ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+            <div ref={conversationRef} role="log" aria-label="Conversation" aria-live="polite" className={`chat-conversation custom-scrollbar ${showCloseConfirm ? 'is-locked' : ''}`}>
               {chat.map((msg, idx) => (
                 <div
                   key={idx}
-                  className={`animate-fade-in-up flex gap-3 ${msg.from === "user" ? "justify-end" : "justify-start"}`}
+                  className={`chat-message animate-fade-in-up ${msg.from === "user" ? "from-user" : "from-assistant"}`}
                 >
-                  {msg.from === "bot" && (
-                    <img
-                      src={profile}
-                      alt="Vinodh Portfolio Assistant"
-                      className="mt-1 h-9 w-9 shrink-0 rounded-full border border-cyan-300/25 object-cover object-center"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  )}
+                  {msg.from === "bot" && <ChatAvatar small />}
                   <div
-                    className={`rounded-2xl border p-4 shadow-lg backdrop-blur-sm ${msg.from === "user"
-                      ? "max-w-[86%] border-cyan-200/25 bg-cyan-300/15 text-cyan-50"
-                      : "min-w-0 max-w-[calc(100%-3rem)] border-white/10 bg-white/[0.06] text-slate-100"
-                      }`}
+                    className={`chat-bubble ${msg.from === "user" ? 'chat-bubble-user' : 'chat-bubble-assistant'}`}
                   >
-                    {msg.from === "bot" ? <ChatMessageText text={msg.text} /> : <p className="break-words text-sm leading-relaxed sm:text-[15px]">{msg.text}</p>}
+                    {msg.from === "bot" ? <ChatMessageText text={msg.text} /> : <p>{msg.text}</p>}
                   </div>
                 </div>
               ))}
 
               {chat.length === 1 && !loading && (
-                <div className="grid gap-2">
+                <div className="chat-starters" aria-label="Suggested questions">
+                  <span>START WITH A QUESTION</span>
                   {starterPrompts.map((prompt) => (
                     <button
                       key={prompt}
                       onClick={() => sendQuestion(prompt)}
-                      className="rounded-2xl border border-cyan-300/15 bg-cyan-300/5 px-4 py-3 text-left text-sm font-semibold text-cyan-100 transition hover:border-cyan-300/45 hover:bg-cyan-300/10"
                     >
-                      {prompt}
+                      <span>{prompt}</span><b aria-hidden="true">↗</b>
                     </button>
                   ))}
                 </div>
               )}
 
               {loading && (
-                <div className="mr-auto flex w-fit items-center gap-3 rounded-full border border-white/10 bg-white/[0.06] px-3 py-2 text-sm text-gray-200 animate-pulse">
-                  <img
-                    src={profile}
-                    alt="Vinodh Portfolio Assistant"
-                    className="h-8 w-8 rounded-full border border-cyan-300/25 object-cover object-center"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span>Reading portfolio context...</span>
+                <div className="chat-thinking" role="status">
+                  <span className="chat-thinking-dots"><i/><i/><i/></span>
+                  <span>Looking through Vinodh’s work…</span>
                 </div>
               )}
 
@@ -395,26 +343,26 @@ const Chatbot = () => {
                 <div
                   ref={modalRef}
                   tabIndex={-1}
-                  className="absolute inset-0 z-50 flex flex-col items-center justify-center rounded-2xl bg-black/75 p-6 backdrop-blur-md"
+                  className="chat-confirm"
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="confirm-close-title"
                 >
-                  <p id="confirm-close-title" className="mb-5 text-center text-lg font-semibold text-white">
+                  <p id="confirm-close-title">
                     Close this assistant thread? <br />
                     Your questions and answers will be cleared.
                   </p>
-                  <div className="flex gap-4">
+                  <div className="chat-confirm-actions">
                     <button
                       onClick={confirmClose}
-                      className="rounded-full bg-red-500 px-5 py-2.5 font-semibold text-white shadow-md transition-all duration-200 hover:bg-red-400"
+                      className="chat-confirm-close"
                       autoFocus
                     >
                       Close
                     </button>
                     <button
                       onClick={cancelClose}
-                      className="rounded-full border border-white/15 bg-white/10 px-5 py-2.5 font-semibold text-white shadow-md transition-all duration-200 hover:bg-white/15"
+                      className="chat-confirm-cancel"
                     >
                       Cancel
                     </button>
@@ -425,20 +373,18 @@ const Chatbot = () => {
           )}
 
           {windowState !== "minimized" && showInput && !showCloseConfirm && (
-            <div className="flex gap-3 border-t border-white/10 bg-slate-950/80 p-3 sm:p-4 backdrop-blur-md">
+            <div className="chat-composer">
               <input
                 type="text"
-                className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white outline-none backdrop-blur-sm transition-all duration-200 placeholder:text-gray-400 focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/20"
+                aria-label="Ask about Vinodh's work"
                 placeholder="Ask about Vinodh's work..."
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 disabled={loading}
-                autoFocus
               />
               <button
                 onClick={() => sendQuestion(input)}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cyan-300 text-slate-950 shadow-[0_12px_32px_rgba(34,211,238,0.18)] transition-all duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45"
                 disabled={loading || !input.trim()}
                 aria-label="Send message"
               >
@@ -448,11 +394,9 @@ const Chatbot = () => {
           )}
 
           {windowState !== "minimized" && !showCloseConfirm && (
-            <div className="flex justify-between border-t border-white/10 bg-slate-950/80 px-4 py-2 text-sm text-gray-300">
-              <button onClick={handleClear} className="inline-flex items-center gap-2 transition-colors hover:text-white">
-                <FaRedo className="text-xs text-cyan-300" />
-                Clear thread
-              </button>
+            <div className="chat-footer">
+              <button onClick={handleClear}><FaRedo aria-hidden="true"/> Clear thread</button>
+              <a href={`mailto:${CONTACT_EMAIL}`}><FaEnvelope aria-hidden="true"/> Email Vinodh <span aria-hidden="true">↗</span></a>
             </div>
           )}
         </div>

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import profile from "../assets/profile.jpeg";
+const profile = "/media/profile.jpeg";
 
 const StoryGuide = ({ chapter, title, message, align = "left" }) => {
   const reverse = align === "right";

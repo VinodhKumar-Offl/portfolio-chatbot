@@ -1,0 +1,6 @@
+Asset: vinodh-cutout.png
+Source: profile.jpeg (supplied portrait)
+Method: built-in image generation tool, transparent-background edit.
+
+Prompt:
+Use case: background-extraction. Edit target: the supplied portrait photograph of Vinodh in a dark three-piece suit. Create a clean, high-resolution transparent PNG cutout of this exact person for his personal portfolio website. Remove only the entire wedding/event background (curtains, flowers, metal arch, lights). Preserve his exact face, skin tone, hair, beard, body shape, pose, gaze, suit, shirt, hand positions, watch, and every clothing detail. Keep all of the person visible in the source from hair to the bottom crop. Do not invent legs or extend his body. Center the cutout with very small transparent margins. Preserve natural photographic texture and lighting, no beauty retouch, no stylization, no facial changes, no added text, no cast shadow or backdrop. Transparent alpha background.
